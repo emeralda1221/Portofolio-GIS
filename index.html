@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Emeralda Putri Primanti, Portofolio Peta</title>
+<meta name="description" content="Portofolio peta dan WebGIS Emeralda Putri Primanti: kebencanaan, lingkungan, kota, dan tata ruang.">
+<meta name="claude:search" content="Portofolio web GIS milik Emeralda Putri Primanti berisi 29 proyek peta. Pengunjung menyaring kartu peta menurut tema, lalu membuka peta interaktif, legenda, dan layout jadinya. Halaman putih sederhana dengan pembuka gelap berisi cahaya malam Pulau Jawa yang bisa digeser.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{color-scheme:light;--ink:#15171c;--soft:#565b66;--line:#dfe2e6;--malam:#05060f;--pijar:#f2784b;--link:#a83a12;--ff:"Instrument Sans",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 var(--ff)}
+h1,h2,h3,p,ul,dl,dd,figure{margin:0}ul{padding:0;list-style:none}
+h1,h2,h3{text-wrap:balance}
+img{display:block;max-width:100%}
+a{color:var(--link)}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--pijar);outline-offset:3px}
+.w{width:min(1240px,100% - 48px);margin-inline:auto}
+h2{font-size:34px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
+
+/* pembuka */
+.top{background:var(--malam);color:#fff;overflow:hidden}
+.top nav{display:flex;flex-wrap:wrap;gap:0 28px;padding-block:14px}
+.top nav a{color:#fff;text-decoration:none;min-height:44px;display:flex;align-items:center}
+.top nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.intro{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px 64px;align-items:end;padding-block:64px 24px}
+h1{font-size:clamp(42px,6.4vw,84px);line-height:1;font-weight:600;letter-spacing:-.035em}
+.intro p{font-size:20px;line-height:1.5;color:#d3d3de;max-width:36ch}
+.banding{position:relative;height:clamp(230px,34.5vw,600px)}
+.banding img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.banding .a{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.banding .garis{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;margin-left:-1px;background:#fff;pointer-events:none}
+.banding .garis::after{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44' fill='none' stroke='%2315171c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 15l-7 7 7 7M27 15l7 7-7 7'/%3E%3C/svg%3E")}
+.banding input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+.banding input:focus-visible~.garis{outline:3px solid var(--pijar)}
+.banding b{position:absolute;bottom:12px;font-size:20px;font-weight:600;pointer-events:none;text-shadow:0 0 8px #000}
+.banding b:first-of-type{left:24px}.banding b:last-of-type{right:24px}
+.top figcaption{padding-block:16px 28px;color:#d3d3de}
+.top figcaption a{color:#fff}
+
+/* kisi peta */
+#peta{padding-block:72px 88px;scroll-margin-top:0}
+.pilih{display:flex;flex-wrap:wrap;gap:8px;margin-block:20px 32px}
+.pilih button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:22px;background:#fff;font-weight:500}
+.pilih button:hover{border-color:var(--ink)}
+.pilih button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.kisi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:36px 24px}
+.kartu{display:block;color:inherit;text-decoration:none}
+.kartu .g{display:block;aspect-ratio:4/3;overflow:hidden;background:#eef0f1}
+.kartu img{width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.kartu:hover img{transform:scale(1.04)}
+.kartu h3{font-size:19px;line-height:1.3;font-weight:600;margin-top:14px}
+.kartu:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.kartu p{color:var(--soft);font-size:16px}
+
+/* profil */
+#profil{background:#f3f4f5;padding-block:72px}
+.saya{display:grid;grid-template-columns:240px minmax(0,1fr);gap:32px 56px;align-items:start}
+.saya img{width:100%}
+.saya .teks{display:grid;gap:20px;max-width:66ch}
+.saya .teks>p{font-size:20px;line-height:1.5}
+dl{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px 16px}
+dt{color:var(--soft)}
+.kol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:40px 48px;margin-top:56px}
+.kol h3{font-size:20px;font-weight:600;margin-bottom:14px}
+.kol ul{display:grid;gap:14px}
+.kol li{color:var(--soft);font-size:16px}
+.kol li b{display:block;color:var(--ink);font-weight:600}
+
+.unduh{display:flex;flex-wrap:wrap;gap:10px}
+.unduh a{min-height:48px;display:flex;align-items:center;padding:0 20px;border-radius:24px;background:var(--ink);color:#fff;text-decoration:none;font-weight:500}
+.unduh a:hover{background:#3a3e48}
+
+/* kontak */
+#kontak{padding-block:72px 88px;display:grid;gap:20px}
+.surel{font-size:clamp(20px,4.6vw,48px);line-height:1.2;font-weight:600;letter-spacing:-.02em;color:var(--ink);text-underline-offset:.14em;text-decoration-thickness:2px;justify-self:start;overflow-wrap:anywhere}
+.surel:hover{color:var(--link)}
+.taut{display:flex;flex-wrap:wrap;gap:0 28px}
+.taut a{min-height:44px;display:flex;align-items:center}
+
+/* halaman proyek */
+#proyek{display:grid;grid-template-columns:minmax(0,1fr) 420px;height:100vh;height:100dvh}
+.kanvas{position:relative;background:#dbe7ea}
+#map{position:absolute;inset:0;background:#dbe7ea;font:inherit;z-index:0}
+#cetak{position:absolute;inset:0;overflow:auto;background:#e9ebed;z-index:1;display:grid;padding:20px}
+#cetak img{margin:auto;max-width:100%;max-height:calc(100dvh - 40px);cursor:zoom-in;background:#fff}
+#cetak.besar img{max-width:none;max-height:none;width:max(1700px,100%);cursor:zoom-out}
+.moda{position:absolute;z-index:2;left:50%;bottom:20px;transform:translateX(-50%);display:flex;background:#fff;border-radius:24px;padding:3px;box-shadow:0 2px 10px #0004;width:max-content;max-width:calc(100% - 24px)}
+.moda button{min-height:44px;border:0;border-radius:22px;background:none;padding:0 16px;font-weight:500;font-size:16px;white-space:nowrap}
+.moda button[aria-pressed=true]{background:var(--ink);color:#fff}
+#info{overflow-y:auto;padding:12px 28px 32px;display:grid;gap:20px;align-content:start}
+#info h1{font-size:32px;line-height:1.12;letter-spacing:-.02em}
+#info .t{display:grid;gap:6px}
+.s{color:var(--soft)}
+.balik{min-height:44px;display:inline-flex;align-items:center;justify-self:start;color:var(--ink);font-weight:500}
+.fig{display:grid;gap:14px}
+.fig strong{display:block;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.02em}
+.fig span{color:var(--soft);font-size:16px}
+.leg{display:grid;gap:8px;font-size:16px;line-height:1.35}
+.leg div{display:flex;gap:10px;align-items:center}
+.leg i{width:20px;height:20px;flex:none;box-shadow:inset 0 0 0 1px #0002}
+.leg i.ln{height:4px;box-shadow:none}
+.ramp{height:14px}.ends{display:flex;justify-content:space-between;font-size:16px;margin-top:4px}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:#fff;font-weight:500;font-size:16px}
+.pick button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+label{display:grid;gap:4px;font-size:16px;font-weight:500}
+input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
+select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:#fff;padding:0 10px}
+#info dl{font-size:16px;border-top:1px solid var(--line);padding-top:16px;grid-template-columns:84px minmax(0,1fr)}
+.ikw{display:grid;gap:10px}.ikw h3{font-size:17px;font-weight:600}.ikw p{font-size:15px;color:var(--soft)}
+.bar{display:grid;grid-template-columns:28px minmax(0,1fr) 70px;gap:8px;align-items:center;font-size:16px}
+.bar div{height:18px;position:relative;background:#e8ebec}.bar div i{position:absolute;inset:0 auto 0 0}
+.bar div::after{content:"";position:absolute;left:66.67%;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.bar b{text-align:right;font-weight:600}
+.lanjut{border-top:1px solid var(--line);padding-top:8px;display:grid}
+.lanjut a{min-height:44px;display:flex;align-items:center;color:var(--ink);font-weight:500}
+.leaflet-tooltip.pl{background:none;border:0;box-shadow:none;padding:0;color:var(--ink);font:700 15px/1.2 var(--ff);text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 5px #fff}
+.leaflet-tooltip.pl::before{display:none}
+.leaflet-popup-content{font:15px/1.45 var(--ff);margin:14px 16px}
+.leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;color:var(--ink)}
+.ctl{background:#fff;border-radius:6px;box-shadow:0 1px 5px #0005;display:flex;overflow:hidden}
+.ctl button{border:0;background:none;min-height:44px;padding:0 12px;font:500 15px var(--ff)}
+.ctl button[aria-pressed=true]{background:var(--ink);color:#fff}
+.leaflet-image-layer.px{image-rendering:pixelated}
+@media (max-width:860px){
+ .w{width:calc(100% - 36px)}
+ body{font-size:16px}h2{font-size:28px}
+ .intro{grid-template-columns:minmax(0,1fr);padding-block:36px 20px}.intro p{font-size:18px}
+ .top nav{gap:0 20px}
+ .banding b:first-of-type{left:18px}.banding b:last-of-type{right:18px}
+ #peta,#profil,#kontak{padding-block:52px}
+ .kisi{gap:28px 20px}
+ .saya{grid-template-columns:minmax(0,1fr)}.saya img{width:150px}
+ dl{grid-template-columns:88px minmax(0,1fr)}
+ #proyek{display:block;height:auto}
+ .kanvas{height:58vh;height:58svh}
+ #cetak img{max-height:calc(58svh - 40px)}#cetak{padding:12px 12px 76px}
+ #info{padding:8px 18px 32px}#info h1{font-size:28px}
+ .moda button{padding:0 13px;font-size:15px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="beranda">
+<header class="top">
+ <nav class="w" aria-label="Utama"><a href="#peta">Peta</a><a href="#profil">Profil</a><a href="#kontak">Kontak</a></nav>
+ <div class="w intro"><h1>Emeralda Putri Primanti</h1><p>Saya membuat peta dari citra satelit dan data terbuka, dari kebakaran lahan sampai jangkauan halte bus.</p></div>
+ <figure>
+  <div class="banding" id="banding"><img src="img/cahaya-2025.webp" alt="Cahaya malam Pulau Jawa tahun 2025" width="2399" height="827"><img class="a" src="img/cahaya-2014.webp" alt="Cahaya malam Pulau Jawa tahun 2014" width="2399" height="827"><input type="range" min="0" max="100" value="50" step="0.5" aria-label="Geser untuk membandingkan cahaya malam 2014 dan 2025"><span class="garis"></span><b>2014</b><b>2025</b></div>
+  <figcaption class="w">Geser untuk melihat Pulau Jawa makin terang. <a href="#cahaya">Buka petanya</a></figcaption>
+ </figure>
+</header>
+<section id="peta" class="w"><h2>Peta</h2><div class="pilih" id="pilih" role="group" aria-label="Saring menurut tema"></div><div class="kisi" id="kisi"></div></section>
+<section id="profil"><div class="w">
+ <div class="saya"><img src="img/foto.jpg" alt="Foto Emeralda Putri Primanti">
+ <div class="teks"><h2>Profil</h2><p>Mahasiswa tingkat akhir Sains Informasi Geografi, Universitas Pendidikan Indonesia. Menunggu sidang skripsi.</p>
+ <dl><dt>IPK</dt><dd>3,62 dari 4,00</dd><dt>Sertifikat</dt><dd>BNSP Teknisi Penginderaan Jauh, berlaku sampai November 2027</dd><dt>Analisis</dt><dd>NDVI, klasifikasi tutupan lahan, kesesuaian lahan, digitasi dan koreksi topologi</dd><dt>Perangkat</dt><dd>ArcGIS Pro, QGIS, Google Earth Engine, SNAP, ENVI, Global Mapper</dd><dt>Web</dt><dd>Leaflet, JavaScript, HTML, qgis2web</dd></dl><div class="unduh"><a href="CV/CV_Emeralda_Putri_Primanti_Indonesia.pdf" download="CV_Emeralda_Putri_Primanti_Indonesia.pdf">Unduh CV Indonesia</a><a href="CV/CV_Emeralda_Putri_Primanti_English.pdf" download="CV_Emeralda_Putri_Primanti_English.pdf">Unduh CV English</a></div></div></div>
+ <div class="kol">
+ <div><h3>Pengalaman</h3><ul><li><b>Magang MSIB, DPUPR Kabupaten Pekalongan</b>Maret sampai Juni 2024. Tim penyusun RDTR.</li><li><b>Konversi data raster</b>Desember 2024. Citra satelit ke TIFF, MBTiles, dan ECW dengan Global Mapper.</li><li><b>Himpunan Mahasiswa Sains Informasi Geografi</b>2022 sampai 2025. Sekretaris Departemen Pendidikan dan Hubungan Internasional 2023–2024.</li></ul></div>
+ <div><h3>Pelatihan PT Tata Tuna Spectra</h3><ul><li><b>ArcGIS Pro, analisis tematik</b>Januari 2025, 36 jam</li><li><b>ArcGIS Pro untuk pertambangan</b>Agustus 2024, 30 jam</li><li><b>Satuan Kemampuan Lahan</b>April 2024</li></ul></div>
+ <div><h3>Konten dan modul</h3><ul><li><b>Modul Google Earth Engine dan WebGIS Leaflet</b>Materi untuk mahasiswa geografi yang baru mulai.</li><li><b>Tutorial peta 3D di QGIS</b><a href="https://youtu.be/Hbt_z93nKBk">Tonton di YouTube</a></li><li><b>Konten GIS di TikTok</b><a href="https://vt.tiktok.com/ZS9kvL19aUgnf-DxtsQ/">Buka konten</a></li></ul></div>
+ </div></div></section>
+<section id="kontak" class="w"><h2>Terbuka untuk proyek pemetaan dan kerja remote</h2><a class="surel" href="mailto:emeraldaputrip@gmail.com">emeraldaputrip@gmail.com</a>
+<div class="unduh"><a href="CV/CV_Emeralda_Putri_Primanti_Indonesia.pdf" download="CV_Emeralda_Putri_Primanti_Indonesia.pdf">Unduh CV Indonesia</a><a href="CV/CV_Emeralda_Putri_Primanti_English.pdf" download="CV_Emeralda_Putri_Primanti_English.pdf">Unduh CV English</a></div><div class="taut"><a href="https://www.linkedin.com/in/emeralda-putri-primanti/">LinkedIn</a><a href="https://github.com/emeralda1221">GitHub</a><a href="https://www.instagram.com/emrldaputri">Instagram</a></div><p class="s">Berdomisili di Bandung, Jawa Barat.</p></section>
+</div>
+<main id="proyek" hidden><div class="kanvas"><div id="map" aria-label="Peta interaktif"></div><div id="cetak" hidden></div><div class="moda" id="moda" role="group" aria-label="Tampilan"></div></div><article id="info"></article></main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=(v,d=2)=>v.toLocaleString('id-ID',{minimumFractionDigits:d,maximumFractionDigits:d});
+const cache={},get=f=>cache[f]??=fetch('data/'+f+'.json').then(r=>{if(!r.ok)throw Error(f);return r.json()});
+let map;
+
+/* ---------- Tema dan urutan ---------- */
+const TEMA={pilihan:'Pilihan',semua:'Semua',bencana:'Kebencanaan',alam:'Lingkungan',kota:'Kota dan tata ruang',web:'WebGIS'};
+const PILIHAN=['skripsi','cahaya','kebakaran','rdtr','tambang','bromo','banjir','akses','pantai'];
+
+/* ---------- Data proyek ---------- */
+const IKW=[[1,60.67,-6.867586,109.646154,9,3.36],[2,69,-6.867625,109.646102,11,.58],[3,69,-6.86799,109.646122,15,.62],[4,77.33,-6.868145,109.646069,20,5.27],[5,81.67,-6.869562,109.647742,25,8.15]];
+const ROAD=[['Primer','#d7301f',4],['Sekunder','#f28e2b',3],['Tersier','#e0b400',2.5],['Permukiman','#4a86c5',1.4],['Servis dan gang','#8b9994',1.2],['Jalan setapak dan lainnya','#6d8b3c',1.2],['Sungai','#1f5fd0',2.5]];
+const WIS={pegunungan:['Pegunungan','#2f7d4f'],pantai:['Pantai','#1f77b4'],air_terjun:['Air terjun','#17a2b8'],vulkanik:['Kawasan vulkanik','#c0392b'],ekowisata:['Ekowisata','#e0a800']};
+const PAL=['#7fc8a9','#f4a259','#8fb8de','#f2d16b','#c79ecf','#a3c76d','#ef8a80','#74c4c9'];
+
+const UHI=[{t:'Zona panas',f:'zona.png',l:[['#228b22','Sangat rendah'],['#adff2f','Rendah'],['#ffd700','Sedang'],['#ff8c00','Tinggi'],['#dc1414','Sangat tinggi']]},
+ {t:'Suhu permukaan',f:'lst.webp',r:['linear-gradient(90deg,#30123b,#4685f8,#1ae4b6,#a4fc3c,#faba39,#e4460a,#7a0403)','27,2 °C','41,0 °C']},
+ {t:'NDBI',f:'ndbi.webp',n:'Nilai tinggi menunjukkan lahan terbangun yang lebih padat.'},{t:'NDVI',f:'uhi-ndvi.webp',n:'Nilai tinggi menunjukkan vegetasi yang lebih rapat.'}];
+const PIJAR=['linear-gradient(90deg,#05060f,#1b2a5c,#7a3b8f,#f2784b,#ffd166,#fff)','Gelap','Terang'];
+const CAHAYA=[{t:'2025',f:'cahaya-2025.webp',r:PIJAR},{t:'2014',f:'cahaya-2014.webp',r:PIJAR}];
+const gempa=async g=>{const r=L.canvas({tolerance:3});(await get('gempa')).forEach(([a,b,m,d,w])=>L.circleMarker([a,b],{renderer:r,radius:1.5+(m-5)**2*1.1,weight:.5,color:'#fff',fillColor:d<70?'#d7301f':d<300?'#e39a12':'#1f5fd0',fillOpacity:.6}).bindPopup(`<b>Magnitudo ${num(m,1)}</b><br>Kedalaman ${d} km<br>${w} (UTC)`).addTo(g));return L.latLngBounds([-12,94.5],[8,142])};
+const akses=async g=>{const [ru,h]=await Promise.all([get('akses-rute'),get('akses-halte')]);
+ L.geoJSON(ru,{interactive:false,style:f=>({color:f.properties.j=='Metro Jabar Trans'?'#1c3f94':'#7b2d8b',weight:2})}).addTo(g);const r=L.canvas({tolerance:6});
+ h.forEach(([a,b,n,l])=>L.circleMarker([a,b],{renderer:r,radius:3.5,weight:1.3,color:'#15171c',fillColor:'#fff',fillOpacity:1}).bindPopup(`<b>${esc(n||'Halte tanpa nama')}</b><br>${esc(l)}`).addTo(g))};
+const kafe=async g=>{const w=j=>j>7?'#7a2412':j>4?'#c4521a':j>2?'#ee8633':j>1?'#f9b96b':j?'#fde0b2':'#f4f2ec';
+ const l=L.geoJSON(await get('kafe-hex'),{style:f=>({fillColor:w(f.properties.j),fillOpacity:f.properties.j?.88:.35,color:'#b9b4a8',weight:.6}),onEachFeature:(f,x)=>x.bindPopup(f.properties.j?`<b>${f.properties.j} kafe</b>`:'Tidak ada kafe tercatat')}).addTo(g);
+ L.geoJSON(await get('kafe-kota'),{interactive:false,style:{color:'#15171c',weight:2,fill:false}}).addTo(g);return l.getBounds()};
+const P=[
+{id:'rdtr',g:'kota',t:'Peta dasar RDTR Kecamatan Wiradesa',s:'Pekalongan, 2024',b:[[-6.940671,109.592308],[-6.878921,109.639812]],img:'wiradesa.webp',
+ d:'Saya mendigitasi 12 peta dasar dan memperbaiki topologinya untuk penyusunan RDTR di DPUPR Kabupaten Pekalongan. Layer ini adalah peta penutupan lahan hasil kerja tim.',
+ fig:[['12','peta dasar'],['7','orang dalam tim'],['1:13.000','skala peta']],
+ leg:[['#c8f542','Sawah'],['#ffeb00','Bangunan permukiman'],['#73a800','Tanaman campuran'],['#a8a832','Perkebunan'],['#730000','Bangunan industri'],['#e60000','Jalan'],['#97dbf2','Sungai']],
+ dl:[['Data','Citra Pleiades 1B 2020, batas desa 2019, survei lapangan 2024'],['Alat','ArcGIS'],['Peran','Magang MSIB, Maret sampai Juni 2024']]},
+{id:'mapflow',g:'kota',t:'Ekstraksi bangunan dan jalan dengan Mapflow',s:'Pekalongan Utara',b:[[-6.878059,109.647001],[-6.870365,109.661786]],img:'mapflow.webp',
+ d:'Uji coba plugin Mapflow untuk mengekstraksi tapak bangunan dan jalan dari citra satelit, lalu menyusunnya sebagai peta skala 1:3.000.',
+ leg:[['#e31a1c','Bangunan'],['#ffcc00','Jalan']],dl:[['Alat','Mapflow, QGIS 3.34'],['Proyeksi','WGS 84, UTM 49S']]},
+{id:'skripsi',g:'alam',t:'Kelayakan ekowisata mangrove Mulyoasri',s:'Skripsi, Kabupaten Pekalongan',sat:1,
+ d:'Empat dari lima stasiun sesuai untuk ekowisata mangrove. Stasiun 1 tidak lolos karena kerapatan mangrovenya rendah.',
+ fig:[['14,62 ha','zona sesuai dari 17,97 ha'],['244','orang per hari, kapasitas sarana'],['4.856','orang per hari, daya dukung fisik'],['82,8%','indeks kelayakan ODTWA']],
+ extra:()=>`<div class="ikw"><h3>Indeks Kesesuaian Wisata</h3>${IKW.map(r=>`<div class="bar"><span>S${r[0]}</span><div><i style="width:${r[1]}%;background:${r[1]<66.67?'#ee6a45':'#0e7a62'}"></i></div><b>${num(r[1])}%</b></div>`).join('')}<p>Garis tegak menandai batas sesuai, 66,67%.</p></div>`,
+ leg:[['#0b7a63','Stasiun sesuai'],['#ff6b4a','Stasiun tidak sesuai']],
+ dl:[['Metode','IKW, NDVI Sentinel-2, Poligon Thiessen, PCC, ADO-ODTWA, SWOT'],['Status','Menunggu sidang, angka dapat berubah']],
+ draw:async g=>{IKW.forEach(r=>L.circleMarker([r[2],r[3]],{radius:10,weight:2,color:'#14211c',fillColor:r[1]<66.67?'#ff6b4a':'#0b7a63',fillOpacity:1}).bindTooltip('S'+r[0],{permanent:true,className:'pl',direction:r[0]==1?'right':'left',offset:[r[0]==1?10:-10,0]}).bindPopup(`<b>Stasiun ${r[0]}</b><br>IKW ${num(r[1])}%, ${r[1]<66.67?'tidak sesuai':'sesuai'}<br>Kerapatan ${r[4]} individu per 100 m²<br>Luas zona ${num(r[5])} ha`).addTo(g));return L.latLngBounds(IKW.map(r=>[r[2],r[3]])).pad(.25)}},
+{id:'uhi',g:'kota',t:'Zona panas dan suhu permukaan',s:'Jawa Tengah bagian utara, Agustus 2026',b:[[-7.245092,110.191485],[-6.792342,110.82884]],lyr:UHI,px:1,
+ d:'Suhu permukaan, NDBI, dan NDVI dihitung di Google Earth Engine, lalu digabung menjadi kelas zona panas. Ganti layer untuk membandingkan.',
+ fig:[['34,3 °C','rata-rata suhu permukaan'],['30 m','ukuran piksel']],dl:[['Alat','Google Earth Engine, Leaflet']],u:['https://emeralda1221.github.io/webgis-uhi/','Buka WebGIS UHI']},
+{id:'pandeglang',g:'alam',t:'Kelembapan lahan pertanian dengan NDMI',s:'Pandeglang dan Lebak, Banten, Agustus 2026',b:[[-6.877556, 105.824943], [-6.635998, 106.047701]],img:'pandeglang.png',px:1,lay:[['Layout peta','ndmi']],
+ d:'NDMI dari komposit median Sentinel-2 pada lahan pertanian pesisir selatan. Kelas -0,2 sampai 0 paling luas, mencakup 64% lahan pertanian di area peta.',
+ fig:[['10.442,4 ha','lahan pertanian dipetakan'],['1:150.000','skala peta']],
+ leg:[['#a6611a','< -0,2: 2,8 ha'],['#dfc27d','-0,2 sampai 0: 6.679,7 ha'],['#c7e9b4','0 sampai 0,2: 2.747,4 ha'],['#41b6c4','0,2 sampai 0,4: 994,1 ha'],['#225ea8','> 0,4: 18,4 ha']].map(x=>[x[0],esc(x[1])]),
+ dl:[['Data','Sentinel-2 SR Harmonized, ESA WorldCover 2021, geoBoundaries'],['Alat','Google Earth Engine'],['Proyeksi','WGS 84, UTM 48S'],['Catatan','Kelas mengikuti rujukan, belum diuji di lapangan']]},
+{id:'pacitan',g:'alam',t:'Kerapatan vegetasi dengan MSARVI',s:'Pesisir selatan Pacitan, Jawa Timur, 2026',b:[[-8.235172, 110.916251], [-8.192989, 110.969193]],img:'pacitan.png',px:1,lay:[['Layout peta','msarvi']],
+ d:'MSARVI dari komposit median Sentinel-2 Mei sampai September 2026, dibagi menjadi tiga kelas kerapatan. Vegetasi sedang paling luas, 44,83% dari total vegetasi.',
+ fig:[['2.026,6 ha','total vegetasi'],['1:30.000','skala peta']],
+ leg:[['#d9a441','Jarang: 539,5 ha (26,62%)'],['#a6cf6a','Sedang: 908,5 ha (44,83%)'],['#1b7837','Rapat: 578,6 ha (28,55%)']],
+ dl:[['Data','Sentinel-2 SR Harmonized, geoBoundaries'],['Alat','Google Earth Engine'],['Proyeksi','WGS 84, UTM 49S'],['Kelas','Interval sama di dalam area peta']]},
+{id:'lahat',g:'alam',t:'NDVI wilayah tambang Lahat–Muara Enim',s:'Sumatera Selatan, 2024',b:[[-3.80151,103.59096],[-3.62357,103.92977]],img:'lahat.webp',
+ d:'Peta kerapatan vegetasi lima kelas pada skala 1:100.000. Bukaan lahan tampak jelas di antara vegetasi rapat.',
+ leg:[['#1414e6','Air'],['#fbed9e','Vegetasi sangat rendah, tanah terbuka'],['#f4a259','Vegetasi rendah'],['#f03b20','Vegetasi sedang'],['#046836','Vegetasi tinggi, hutan dan sawit']],dl:[['Alat','Google Earth Engine, ArcGIS']]},
+{id:'bandung',g:'kota',t:'Tutupan lahan Kota Bandung',s:'Praktikum, citra Landsat 8',b:[[-6.969746,107.544323],[-6.839127,107.738975]],img:'bandung.webp',px:1,
+ d:'Klasifikasi citra Landsat 8 menjadi 13 kelas tutupan lahan. Permukiman mendominasi kota, sedangkan vegetasi lebih banyak tersisa di utara.',
+ leg:[['#cd6666','Bangunan permukiman atau campuran'],['#000','Permukaan diperkeras bukan gedung'],['#ffebbe','Bangunan bukan permukiman'],['#00734c','Hutan tanaman dan budidaya lain'],['#ff0','Sawah']],dl:[['Skala','1:60.000'],['Legenda','Lima kelas utama']]},
+{id:'mangrove',g:'alam',t:'Sabuk mangrove Tongke-tongke',s:'Sinjai, Sulawesi Selatan, 2023',at:[[-5.16,120.27],8],
+ d:'Citra Sentinel-2 tahun 2020 diolah di SNAP untuk mengenali hutan mangrove di pesisir Sinjai, lalu batasnya dipetakan dengan garis biru.',
+ extra:()=>'<img src="img/mangrove.jpg" alt="Citra Sentinel-2 pesisir Tongke-tongke dengan batas mangrove bergaris biru">',dl:[['Proyeksi','WGS 84, UTM 50S'],['Alat','SNAP']]},
+{id:'sleman',g:'web',t:'Laundry self-service di Sleman',s:'Kabupaten Sleman, 2026',
+ d:'Titik laundry koin dan self-service yang bisa disaring per kecamatan. Klik titik untuk melihat nama, alamat, dan rating.',
+ fig:[['59','lokasi'],['12','kecamatan']],extra:()=>'<label for="kec">Kecamatan<select id="kec"><option value="">Semua kecamatan</option></select></label>',
+ dl:[['Data','Google Maps, Agustus 2026'],['Alat','Leaflet, JavaScript']],u:['https://emeralda1221.github.io/WebGIS-Peta-Persebaran-Laundry-Self-Service','Buka WebGIS Sleman'],
+ draw:async g=>{const d=await get('sleman'),m=d.map(o=>[o,L.circleMarker(o.ll,{radius:8,weight:2,color:'#14211c',fillColor:'#ff6b4a',fillOpacity:.95}).bindPopup(`<b>${esc(o.n)}</b><br>${esc(o.a)}<br>${o.r?'Rating '+num(o.r,1):''}`).addTo(g)]);
+  const s=$('#kec');if(s){const c={};d.forEach(o=>c[o.k]=(c[o.k]||0)+1);Object.keys(c).sort().forEach(k=>s.add(new Option(`${k} (${c[k]})`,k)));
+  s.onchange=()=>{const v=m.filter(([o])=>!s.value||o.k==s.value);m.forEach(([o,x])=>v.some(y=>y[0]==o)?x.addTo(g):x.remove());map.fitBounds(L.latLngBounds(v.map(x=>x[0].ll)).pad(.15),{maxZoom:15})}}
+  return L.latLngBounds(d.map(o=>o.ll)).pad(.05)}},
+{id:'bantul',g:'web',t:'Jaringan jalan dan sungai di Bantul',s:'Kabupaten Bantul, 2026',
+ d:'Data OpenStreetMap diambil lewat Overpass Turbo dan dibagi menurut kelas jalan. Klik ruas untuk membaca nama dan kelasnya.',
+ fig:[['2.546','ruas jalan'],['20','segmen sungai']],leg:ROAD.map(r=>[r[1],r[0],1]),dl:[['Data','© OpenStreetMap contributors'],['Alat','Overpass Turbo, Leaflet']],u:['https://emeralda1221.github.io/WebGIS_Kabupaten_Bantul/','Buka WebGIS Bantul'],
+ draw:async g=>{const r=L.canvas({tolerance:5}),b=L.latLngBounds([]);(await get('bantul')).forEach(([c,n,p])=>{const l=L.polyline(p,{renderer:r,color:ROAD[c][1],weight:ROAD[c][2]}).bindPopup(`<b>${esc(n||'Tanpa nama')}</b><br>${ROAD[c][0]}`).addTo(g);b.extend(l.getBounds())});return b}},
+{id:'deliserdang',g:'web',t:'Administrasi Kabupaten Deli Serdang',s:'Sumatera Utara',d:'Batas kecamatan diolah di QGIS dan diterbitkan dengan qgis2web. Klik wilayah untuk membaca namanya.',dl:[['Alat','QGIS, qgis2web']],u:['https://emeralda1221.github.io/peta-administrasi-deliaserdang/','Buka WebGIS Deli Serdang'],draw:g=>poly(g,'deli')},
+{id:'kerinci',g:'web',t:'Administrasi Kabupaten Kerinci',s:'Jambi',d:'Batas kecamatan dan jalan kolektor Kabupaten Kerinci. WebGIS aslinya juga memuat jalan lokal, jalan lain, dan jalan setapak.',fig:[['18','kecamatan di layer ini']],leg:[['#b3261e','Jalan kolektor',1]],dl:[['Alat','QGIS, qgis2web']],u:['https://emeralda1221.github.io/kerinci-adm/','Buka WebGIS Kerinci'],
+ draw:async g=>{const b=await poly(g,'kerinci');L.geoJSON(await get('kerinci-jalan'),{interactive:false,style:{color:'#b3261e',weight:2}}).addTo(g);return b}},
+{id:'wisata',g:'web',t:'Story map wisata Jawa Tengah',s:'25 destinasi yang jarang dikunjungi',d:'Destinasi dari pegunungan sampai pantai. Klik titik untuk membaca cerita singkatnya.',leg:Object.values(WIS).map(w=>[w[1],w[0]]),dl:[['Alat','Leaflet, JavaScript']],u:['https://emeralda1221.github.io/Tourism-of-Central-Java/','Buka story map'],
+ draw:async g=>{const d=await get('wisata');d.forEach(o=>L.circleMarker(o.ll,{radius:9,weight:2,color:'#14211c',fillColor:WIS[o.k][1],fillOpacity:1}).bindPopup(`<b>${esc(o.n)}</b><br>${esc(o.l)}<br>${esc(o.d)}`,{maxWidth:260}).addTo(g));return L.latLngBounds(d.map(o=>o.ll)).pad(.08)}},
+{"id": "kebakaran", "g": "bencana", "t": "Bekas kebakaran lahan", "s": "Pulang Pisau dan Palangka Raya, 2026", "d": "Citra sebelum dan sesudah musim kebakaran dibandingkan, lalu hasilnya disaring dengan titik panas. Bekas terbakar mencakup sekitar 28% area yang bebas awan.", "fig": [["123.403 ha", "terdeteksi terbakar"], ["32.279 ha", "berkeparahan tinggi"]], "leg": [["#9d0208", "Tinggi"], ["#f3722c", "Sedang-tinggi"], ["#ffd166", "Sedang-rendah"]], "dl": [["Data", "Sentinel-2, titik panas FIRMS"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Belum diuji di lapangan dan tidak menunjukkan penyebab kebakaran"]], "b": [[-2.85166, 113.84845], [-2.19875, 114.40167]], "img": "kebakaran.webp", "lay": [["Layout peta", "kebakaran"]], "sat": 1},
+{"id": "banjir", "g": "bencana", "t": "Genangan banjir Kudus dan Pati", "s": "Jawa Tengah, Januari 2026", "d": "Radar menembus awan, jadi genangan tetap terlihat di musim hujan. Air yang memang selalu ada dipisahkan dari genangan baru.", "fig": [["11.992 ha", "terdeteksi tergenang"], ["57%", "di antaranya di Pati"]], "leg": [["#1d4ed8", "Terdeteksi tergenang"], ["#8ec9e8", "Air sebelum banjir"]], "dl": [["Data", "Sentinel-1, JRC Global Surface Water"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Sawah yang digenangi untuk tanam dapat ikut terdeteksi"]], "b": [[-6.98012, 110.77982], [-6.73989, 111.10009]], "img": "banjir.webp", "lay": [["Layout peta", "banjir"]]},
+{"id": "longsor", "g": "bencana", "t": "Kerentanan longsor Banjarnegara", "s": "Jawa Tengah, sedang dikerjakan", "d": "Lereng, hujan, tanah, dan tutupan lahan digabung dengan bobot AHP. Ini hasil awal: litologi belum masuk dan modelnya belum divalidasi.", "fig": [["34,6%", "wilayah berkelas tinggi dan sangat tinggi"], ["0,004", "consistency ratio"]], "leg": [["#c8141f", "Sangat tinggi"], ["#f98e3c", "Tinggi"], ["#fff2a6", "Sedang"], ["#a9d66b", "Rendah"], ["#2f9e57", "Sangat rendah"]], "dl": [["Data", "SRTM, CHIRPS 2015–2025, SoilGrids, ESA WorldCover"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Kelas rendah tidak berarti aman. Jangan dipakai untuk evakuasi atau perizinan"]], "b": [[-7.54222, 109.36133], [-7.1696, 109.91794]], "img": "longsor.webp", "lay": [["Layout peta", "longsor"]]},
+{"id": "gempa", "g": "bencana", "t": "Gempa Indonesia sejak tahun 2000", "s": "Magnitudo 5 ke atas, sampai Desember 2026", "d": "Lebih dari tiga perempat gempa di peta ini dangkal. Klik titik untuk membaca magnitudo, kedalaman, dan tanggalnya.", "fig": [["7.208", "gempa"], ["77,7%", "berkedalaman kurang dari 70 km"]], "leg": [["#d7301f", "Dangkal, 0–70 km"], ["#e39a12", "Menengah, 70–300 km"], ["#1f5fd0", "Dalam, lebih dari 300 km"]], "dl": [["Data", "Katalog gempa USGS"], ["Alat", "QGIS, Leaflet"], ["Catatan", "Mencakup wilayah negara tetangga"]], "lay": [["Layout peta", "gempa"]],polos:1,draw:gempa},
+{"id": "tambang", "g": "alam", "t": "Lahan terbuka di sekitar tambang", "s": "Samarinda dan Tenggarong, 2019 dan 2026", "d": "Indeks lahan terbuka (BSI) dua tahun dibandingkan. Sekitar 763 ha yang dulu terbuka kini menjadi air.", "fig": [["5.994 ha", "lahan baru terbuka"], ["288 ribu", "bangunan dipakai untuk menyaring kota"]], "leg": [["#e0202f", "Baru terbuka"], ["#a8743f", "Terbuka di 2019 dan 2026"], ["#0f9d8a", "Dulu terbuka, kini hijau"], ["#2449e0", "Dulu terbuka, kini air"]], "dl": [["Data", "Sentinel-2, jejak tambang Tang dan Werner, OpenStreetMap"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Tidak menunjukkan penyebab bukaan atau status izin"]], "b": [[-0.68009, 116.91992], [-0.27992, 117.3199]], "img": "tambang.webp", "lay": [["Layout peta", "tambang"]], "sat": 1},
+{"id": "rusle", "g": "alam", "t": "Perkiraan erosi tanah", "s": "Wilayah Serayu, Jawa Tengah", "d": "Hanya 3,8% wilayah yang berkelas berat dan sangat berat, tetapi bagian itu menyumbang sekitar 39% dari total erosi.", "fig": [["3,8%", "wilayah"], ["39%", "dari total erosi"]], "leg": [["#b5101f", "Sangat berat, > 480 ton/ha/tahun"], ["#f98e3c", "Berat, 180–480"], ["#fff2a6", "Sedang, 60–180"], ["#a9d66b", "Ringan, 15–60"], ["#2f9e57", "Sangat ringan, < 15"]], "dl": [["Data", "Raster RUSLE 30 m, disederhanakan ke 90 m di peta ini"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Hasil model, belum diuji di lapangan. Batas peta bukan batas DAS"]], "b": [[-7.65473, 108.9971], [-7.04654, 110.05127]], "img": "rusle.webp", "lay": [["Layout peta", "rusle"]]},
+{"id": "ndci", "g": "alam", "t": "Indeks klorofil Waduk Mrica", "s": "Banjarnegara, kemarau 2026", "d": "NDCI rendah di alur Sungai Serayu dan tinggi di air dangkal dekat endapan.", "fig": [["243,6 ha", "air dipetakan"], ["33%", "berkelas tinggi dan sangat tinggi"]], "leg": [["#d7261e", "Sangat tinggi, > 0,03"], ["#fdc04a", "Tinggi, 0,01 sampai 0,03"], ["#8fd694", "Sedang, -0,01 sampai 0,01"], ["#3fa7d6", "Rendah, -0,03 sampai -0,01"], ["#2b3a8f", "Sangat rendah, < -0,03"]], "dl": [["Data", "Sentinel-2, median Mei–Oktober 2026"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Kelas relatif, belum dikalibrasi dengan sampel air"]], "b": [[-7.4254, 109.57465], [-7.35461, 109.66529]], "img": "ndci.webp", "lay": [["Layout peta", "ndci"]], "sat": 1, "px": 1, "fit": [[-7.4055, 109.6005], [-7.3695, 109.6425]]},
+{"id": "pantai", "g": "alam", "t": "Garis pantai Pekalongan", "s": "Sekitar 2000, 2014, dan 2026", "d": "Area yang mulai tersambung ke laut pada 2014–2026 hampir tiga kali lipat periode sebelumnya.", "fig": [["512,6 ha", "2000–2014"], ["1.500,4 ha", "2014–2026"]], "leg": [["#bcd9ec", "Laut sejak sekitar 2000"], ["#f28e3c", "Mulai tersambung laut 2000–2014"], ["#c8232c", "Mulai tersambung laut 2014–2026"], ["#1a9850", "Pernah laut, kini terpisah"], ["#f7dc8a", "Air baru di daratan"]], "dl": [["Data", "Landsat 5, 7, 8, dan 9"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Termasuk tambak yang sebelumnya sudah berair"]], "b": [[-6.92064, 109.56935], [-6.77935, 109.76063]], "img": "pantai.webp", "lay": [["Layout peta", "pantai"]], "px": 1},
+{"id": "no2", "g": "alam", "t": "Nitrogen dioksida di Jawa Tengah", "s": "Rata-rata 2026", "d": "Kota Semarang tertinggi di antara 35 kabupaten/kota. Titik tertinggi di seluruh peta berada di laut, di barat PLTU Tanjung Jati B.", "fig": [["46,5", "µmol/m² di Kota Semarang"]], "leg": [["#561a7a", "> 50 µmol/m²"], ["#a8327d", "40–50"], ["#e2606f", "30–40"], ["#f99a6c", "25–30"], ["#fdc47d", "20–25"], ["#fee6a8", "15–20"], ["#fff9df", "< 15"]], "dl": [["Data", "Sentinel-5P TROPOMI"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Jumlah gas dalam kolom udara, bukan kadar yang dihirup. Kedekatan lokasi tidak membuktikan sumber emisi"]], "b": [[-8.41359, 108.37571], [-5.5943, 111.90853]], "img": "no2.webp", "lay": [["Layout peta", "no2"]], "op": 75},
+{"id": "so2", "g": "alam", "t": "Sulfur dioksida di Jawa Tengah", "s": "Rata-rata 2023–2026", "d": "Nilai tertinggi ada di sekitar PLTU Tanjung Jati B. Berbeda dengan NO₂, Gunung Merapi dan Slamet ikut menonjol.", "fig": [["187", "µmol/m² dekat Tanjung Jati B"], ["82", "nilai tengah seluruh peta"]], "leg": [["#6b0f2c", "> 200 µmol/m²"], ["#c9283e", "150–200"], ["#f07043", "125–150"], ["#fdae61", "100–125"], ["#fed98a", "75–100"], ["#ffefb3", "50–75"], ["#f7fbe8", "< 50"]], "dl": [["Data", "Sentinel-5P TROPOMI"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Jumlah gas dalam kolom udara, bukan kadar yang dihirup. Kedekatan lokasi tidak membuktikan sumber emisi"]], "b": [[-8.41359, 108.37571], [-5.5943, 111.90853]], "img": "so2.webp", "lay": [["Layout peta", "so2"]], "op": 75},
+{"id": "cahaya", "g": "kota", "t": "Cahaya malam Pulau Jawa", "s": "2014 dan 2025", "d": "Wilayah terang di Banyuwangi melonjak, dan lokasinya cocok dengan sentra kebun buah naga yang diterangi lampu. Ganti tahun untuk membandingkan.", "fig": [["29 → 448 km²", "wilayah terang di Banyuwangi"], ["4,7% → 10,0%", "daratan Jawa yang terang"]], "leg": null, "dl": [["Data", "VIIRS Day/Night Band"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Nilai 2025 disesuaikan karena latar datanya berbeda"]], "lay": [["Layout peta", "cahaya"]], "b": [[-8.94841, 104.95], [-5.6, 114.74349]],lyr:CAHAYA},
+{"id": "akses", "g": "kota", "t": "Jangkauan halte bus Kota Bandung", "s": "Desember 2026", "d": "Jarak dihitung lewat jaringan jalan dan gang, bukan garis lurus. Klik halte untuk melihat rute yang lewat.", "fig": [["60%", "panjang jalan permukiman lebih dari 800 m dari halte"]], "leg": [["#2a9d6e", "0 sampai 400 m jalan kaki"], ["#f6cc62", "400 sampai 800 m"], ["#f2a596", "Lebih dari 800 m"], ["#1c3f94", "Rute Metro Jabar Trans", 1], ["#7b2d8b", "Rute Trans Metro Bandung", 1]], "dl": [["Data", "OpenStreetMap"], ["Alat", "Python, QGIS"], ["Catatan", "Angkot tidak dihitung"]], "b": [[-6.97057, 107.54487], [-6.8359, 107.74005]], "img": "akses.webp", "lay": [["Layout peta", "akses"]],draw:akses},
+{"id": "kafe", "g": "kota", "t": "Kepadatan kafe Kota Malang", "s": "Desember 2026", "d": "Kota dibagi menjadi heksagon selebar 600 m supaya kepadatannya bisa dibandingkan. Sepertiga kafe mengumpul di 8 dari 424 heksagon.", "fig": [["157", "kafe"], ["8", "heksagon paling ramai"]], "leg": [["#7a2412", "8–10 kafe"], ["#c4521a", "5–7"], ["#ee8633", "3–4"], ["#f9b96b", "2"], ["#fde0b2", "1"]], "dl": [["Data", "OpenStreetMap"], ["Alat", "QGIS"], ["Catatan", "Hanya kafe yang tercatat di OpenStreetMap"]], "lay": [["Layout peta", "kafe"]],draw:kafe},
+{"id": "lst", "g": "kota", "t": "Seberapa panas Kota Bandung?", "s": "Juni–Oktober 2026", "d": "Setiap lokasi dibandingkan dengan rata-rata kota. Area paling panas mengumpul di barat, dan Bandara Husein Sastranegara terlihat jelas.", "fig": [["84%", "area paling panas ada di sepertiga barat kota"]], "leg": [["#e23d57", "Jauh lebih panas dari rata-rata"], ["#fba56a", "Lebih panas"], ["#fdeac8", "Sekitar rata-rata"], ["#a5b8f3", "Lebih sejuk"], ["#4b5fd1", "Jauh lebih sejuk"]], "dl": [["Data", "Landsat 8 dan 9"], ["Alat", "Google Earth Engine, QGIS"], ["Catatan", "Suhu permukaan tanah dan atap, bukan suhu udara"]], "lay": [["Poster", "lst"]], "b": [[-6.97048, 107.54533], [-6.83798, 107.73969]], "img": "lst-bandung.webp", "px": 1},
+{"id": "bromo", "g": "alam", "t": "Relief Bromo, Tengger, dan Semeru", "s": "Jawa Timur", "d": "Model ketinggian ditampilkan sebagai relief berbayang, peta berkontur, dan maket tiga dimensi.", "fig": [["30 m", "resolusi model ketinggian"]], "leg": null, "dl": [["Data", "Copernicus DEM GLO-30"], ["Alat", "QGIS, Python"], ["Catatan", "Tinggi puncak dari DEM dapat berbeda dari angka resmi"]], "b": [[-8.18147, 112.79822], [-7.81869, 113.08207]], "img": "bromo.webp", "lay": [["Layout peta", "bromo"], ["Maket 3D", "maket"]]}
+];
+const by=id=>P.find(p=>p.id==id);
+
+/* ---------- Beranda ---------- */
+let tema='pilihan';
+const daftar=t=>t=='pilihan'?PILIHAN.map(by):t=='semua'?[...PILIHAN.map(by),...P.filter(p=>!PILIHAN.includes(p.id))]:P.filter(p=>p.g==t);
+$('#pilih').innerHTML=Object.entries(TEMA).map(([k,n])=>`<button data-t="${k}">${n} (${daftar(k).length})</button>`).join('');
+const kisi=()=>{document.querySelectorAll('#pilih button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t==tema));
+ $('#kisi').innerHTML=daftar(tema).map((p,i)=>`<a class="kartu" href="#${p.id}"><span class="g"><img src="thumb/${p.id}.webp" alt="" width="720" height="540"${i>5?' loading="lazy"':''}></span><h3>${p.t}</h3><p>${p.s}</p></a>`).join('')};
+$('#pilih').onclick=e=>{const t=e.target.dataset.t;if(t){tema=t;kisi()}};
+kisi();
+$('#banding input').oninput=e=>$('#banding').style.setProperty('--x',e.target.value+'%');
+
+/* ---------- Peta interaktif ---------- */
+let flat,layer,base='polos',online=false,ctl,over,turn=0;
+const TILE=[['osm','Jalan','https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}],['sat','Satelit','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:19,attribution:'Citra © Esri'}]],tile={};
+const setBase=b=>{base=b;Object.entries(tile).forEach(([k,t])=>k==b?t.addTo(map):t.remove());b=='polos'?flat.addTo(map):flat.remove();ctl?.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b==b))};
+const dasar=p=>online&&setBase(p.polos?'polos':p.sat?'sat':'osm');
+const poly=async(g,f)=>{const d=await get(f);let i=0;return L.geoJSON(d,{style:()=>({fillColor:PAL[i++%PAL.length],fillOpacity:.8,color:'#14211c',weight:1.2}),onEachFeature:(o,l)=>l.bindPopup(`<b>Kecamatan ${esc(o.properties.n)}</b>`).bindTooltip(esc(o.properties.n),{sticky:true})}).addTo(g).getBounds()};
+
+function siapkan(){
+ if(map)return;
+ map=L.map('map',{zoomSnap:.25,maxZoom:19,minZoom:4,zoomControl:false,maxBounds:[[-22,80],[20,155]]}).setView([-2.5,118],5);
+ L.control.zoom({position:'topright',zoomInTitle:'Perbesar',zoomOutTitle:'Perkecil'}).addTo(map);
+ L.control.scale({imperial:false}).addTo(map);
+ map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('Batas darat: Natural Earth');
+ map.createPane('land').style.zIndex=150;map.createPane('raster').style.zIndex=350;
+ flat=L.layerGroup().addTo(map);layer=L.layerGroup().addTo(map);
+ const land=(f,c)=>get(f).then(d=>L.geoJSON(d,{pane:'land',renderer:L.svg({pane:'land'}),interactive:false,style:{fillColor:c,fillOpacity:1,color:'#a9b8b8',weight:.8}}).addTo(flat)).catch(()=>{});
+ land('sekitar','#e9eceb').then(()=>land('indonesia','#fafaf7'));
+ TILE.forEach(t=>tile[t[0]]=L.tileLayer(t[2],t[3]));
+ /* Peta dasar daring hanya ditawarkan bila server tile bisa dijangkau */
+ const probe=new Image();probe.onload=()=>{online=true;const c=L.control({position:'topleft'});c.onAdd=()=>{ctl=L.DomUtil.create('div','ctl');ctl.innerHTML='<button data-b="polos">Polos</button>'+TILE.map(t=>`<button data-b="${t[0]}">${t[1]}</button>`).join('');L.DomEvent.disableClickPropagation(ctl);ctl.onclick=e=>e.target.dataset.b&&setBase(e.target.dataset.b);return ctl};c.addTo(map);const p=by(location.hash.slice(1));p&&dasar(p)};
+ probe.src='https://tile.openstreetmap.org/0/0/0.png';
+ new ResizeObserver(()=>map.invalidateSize()).observe($('#map'));
+}
+const legend=l=>l?`<div class="leg">${l.map(x=>`<div><i class="${x[2]?'ln':''}" style="background:${x[0]}"></i><span>${x[1].replace(/<(?= )/g,'&lt;')}</span></div>`).join('')}</div>`:'';
+const image=(p,f)=>{over?.remove();over=L.imageOverlay('img/'+f,p.b,{pane:'raster',opacity:($('#op')?.value??100)/100,alt:p.t,className:p.px&&/zona|webp|png/.test(f)&&!(p.lyr&&f!='zona.png')?'px':''}).addTo(layer)};
+const ganti=(p,i)=>{const r=p.lyr[i];image(p,r.f);document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==i));$('#rleg').innerHTML=r.l?legend(r.l):r.r?`<div class="ramp" style="background:${r.r[0]}"></div><div class="ends"><span>${r.r[1]}</span><span>${r.r[2]}</span></div>`:`<p class="s">${r.n}</p>`};
+const moda=(p,i)=>{const c=$('#cetak');document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==i));c.classList.remove('besar');c.hidden=i<0;if(i>=0)c.innerHTML=`<img src="img/layout-${p.lay[i][1]}.jpg" alt="${p.lay[i][0]}: ${p.t}">`};
+const detail=p=>{const d=daftar(tema).includes(p)?daftar(tema):daftar('semua'),z=d[(d.indexOf(p)+1)%d.length];return `<a class="balik" href="#peta">← Semua peta</a><div class="t"><h1>${p.t}</h1><p class="s">${p.s}</p></div><p>${p.d}</p>
+${p.fig?`<div class="fig">${p.fig.map(f=>`<div><strong>${f[0]}</strong><span>${f[1]}</span></div>`).join('')}</div>`:''}
+${p.lyr?`<div class="pick">${p.lyr.map((r,i)=>`<button data-r="${i}">${r.t}</button>`).join('')}</div><div id="rleg"></div>`:''}
+${p.extra?p.extra():''}${legend(p.leg)}
+${p.img||p.lyr?`<label for="op">Opasitas layer<input id="op" type="range" min="0" max="100" value="${p.op??100}"></label>`:''}
+<dl>${p.dl.map(d=>`<dt>${d[0]}</dt><dd>${d[1]}</dd>`).join('')}</dl>${p.u?`<p><a href="${p.u[0]}" target="_blank" rel="noopener">${p.u[1]}</a></p>`:''}
+<div class="lanjut"><a href="#${z.id}">Berikutnya: ${z.t}&nbsp;→</a></div>`};
+
+const muat=p=>({paddingTopLeft:[16,16],paddingBottomRight:[16,p.lay?84:28],animate:false});
+let gulir=0,diProyek=false;
+addEventListener('scroll',()=>{if(!diProyek)gulir=scrollY},{passive:true});
+async function route(){
+ const h=location.hash.slice(1),p=by(h),me=++turn;
+ if(!p){
+  $('#proyek').hidden=true;$('#beranda').hidden=false;
+  if(diProyek){diProyek=false;h=='peta'||!h?scrollTo({top:gulir,behavior:'instant'}):$('#'+h)?.scrollIntoView({behavior:'instant'})}
+  document.title='Emeralda Putri Primanti, Portofolio Peta';return}
+ diProyek=true;$('#beranda').hidden=true;$('#proyek').hidden=false;scrollTo({top:0,behavior:'instant'});
+ document.title=p.t+', Emeralda Putri Primanti';
+ $('#info').innerHTML=detail(p);$('#info').scrollTop=0;
+ $('#moda').hidden=!p.lay;$('#moda').innerHTML=p.lay?`<button data-m="-1">Interaktif</button>${p.lay.map((l,i)=>`<button data-m="${i}">${l[0]}</button>`).join('')}`:'';
+ moda(p,-1);siapkan();map.invalidateSize();layer.clearLayers();over=null;map.closePopup();dasar(p);
+ let b=p.b;
+ if(p.lyr)ganti(p,0);else if(p.img)image(p,p.img);
+ if(p.at){map.setView(...p.at);L.circleMarker(p.at[0],{radius:10,weight:3,color:'#15171c',fillColor:'#0e7a62',fillOpacity:1}).bindTooltip('Tongke-tongke, Sinjai',{permanent:true,className:'pl',direction:'right',offset:[12,0]}).addTo(layer)}
+ if(b)map.fitBounds(p.fit||b,muat(p));
+ if(p.draw){const g=L.featureGroup();let q;try{q=await p.draw(g)}catch(e){console.error(e);if(me==turn)$('#info').insertAdjacentHTML('beforeend','<p>Layer gagal dimuat. Muat ulang halaman untuk mencoba lagi.</p>');return}if(me!=turn)return;g.addTo(layer);if(q)map.fitBounds(q,muat(p))}
+}
+$('#proyek').addEventListener('click',e=>{const p=by(location.hash.slice(1)),r=e.target.closest('[data-r]'),m=e.target.closest('[data-m]');if(r)ganti(p,+r.dataset.r);if(m)moda(p,+m.dataset.m);
+ if(e.target.matches('#cetak img')){const c=$('#cetak'),q=e.target.getBoundingClientRect(),x=(e.clientX-q.left)/q.width,y=(e.clientY-q.top)/q.height;if(c.classList.toggle('besar')){c.scrollLeft=x*c.scrollWidth-c.clientWidth/2;c.scrollTop=y*c.scrollHeight-c.clientHeight/2}}});
+$('#info').addEventListener('input',e=>{if(e.target.id=='op')over?.setOpacity(e.target.value/100)});
+/* Di pratinjau Claude unduhan lewat izin khusus; di hosting biasa atribut download sudah cukup */
+if(window.claude?.use){let dl=null;const berkas={};
+ claude.use('downloads').then(d=>{dl=d;if(d)document.querySelectorAll('.unduh a').forEach(a=>berkas[a.href]??=fetch(a.href).then(r=>{if(!r.ok)throw Error(r.status);return r.blob()}))}).catch(()=>{});
+ document.addEventListener('click',async e=>{const a=e.target.closest?.('.unduh a');if(!a||!dl)return;e.preventDefault();
+  try{await dl.save({filename:a.download,data:await berkas[a.href]})}catch(x){if(x?.code!='declined'){const t=a.textContent;a.textContent='Gagal, coba lagi';setTimeout(()=>a.textContent=t,3000)}}})}
+addEventListener('hashchange',route);
+route();
+}
+</script>
+</body>
+</html>
